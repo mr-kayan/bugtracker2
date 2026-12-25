@@ -1311,7 +1311,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="NmhtXZQbRWqpQrJJqeUK" name="МПО">
-    <mxGraphModel dx="742" dy="298" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1370" dy="438" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -1668,6 +1668,9 @@
           <mxGeometry relative="1" x="0.9562" as="geometry">
             <mxPoint x="10" y="6" as="offset" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="DvhR994fMCOAiY906mbH-1" parent="1" style="shape=rectangle;fillColor=#FFF1C2;strokeColor=none;" value="класс ассоциация" vertex="1">
+          <mxGeometry height="30.98" width="201" x="184" y="1028.53" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
