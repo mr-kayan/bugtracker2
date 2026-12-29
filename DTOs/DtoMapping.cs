@@ -100,6 +100,7 @@ public static class DtoMapping
         return new TicketDto
         {
             Id = ticket.Id,
+            Type = ticket.Type,
             Title = ticket.Title,
             Description = ticket.Description,
             StepsToReproduce = ticket.StepsToReproduce,

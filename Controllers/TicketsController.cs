@@ -124,6 +124,10 @@ public class TicketsController : ControllerBase
         if (dto.ProjectId <= 0)
             return BadRequest(new { message = "Выберите проект." });
 
+        var ticketType = string.IsNullOrWhiteSpace(dto.Type) ? "Bug" : dto.Type.Trim();
+        if (ticketType is not ("Bug" or "Feature"))
+            return BadRequest(new { message = "Тип тикета должен быть Bug или Feature." });
+
         var project = await _context.Projects.FirstOrDefaultAsync(p => p.Id == dto.ProjectId);
         if (project is null)
             return BadRequest(new { message = "Проект с таким ID не найден." });
@@ -151,13 +155,16 @@ public class TicketsController : ControllerBase
 
         var ticket = new Ticket
         {
+            Type = ticketType,
             Title = title,
             Description = description,
-            StepsToReproduce = dto.StepsToReproduce?.Trim() ?? "",
-            ExpectedResult = dto.ExpectedResult?.Trim() ?? "",
-            ActualResult = dto.ActualResult?.Trim() ?? "",
-            Environment = dto.Environment?.Trim() ?? "",
-            Severity = string.IsNullOrWhiteSpace(dto.Severity) ? "Low" : dto.Severity.Trim(),
+            StepsToReproduce = ticketType == "Bug" ? dto.StepsToReproduce?.Trim() ?? "" : "",
+            ExpectedResult = ticketType == "Bug" ? dto.ExpectedResult?.Trim() ?? "" : "",
+            ActualResult = ticketType == "Bug" ? dto.ActualResult?.Trim() ?? "" : "",
+            Environment = ticketType == "Bug" ? dto.Environment?.Trim() ?? "" : "",
+            Severity = ticketType == "Feature"
+                ? ""
+                : string.IsNullOrWhiteSpace(dto.Severity) ? "Low" : dto.Severity.Trim(),
             ProjectId = dto.ProjectId,
             Status = "Created",
             AuthorId = authorId

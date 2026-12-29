@@ -7,6 +7,7 @@ public class CreateTicketDto
 {
     // string? — иначе при [ApiController] + NRT пустые form-поля дают
     // «One or more validation errors occurred»
+    public string? Type { get; set; }
     public string? Title { get; set; }
     public string? Description { get; set; }
     public string? StepsToReproduce { get; set; }
