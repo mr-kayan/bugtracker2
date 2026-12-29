@@ -122,7 +122,11 @@ public static class DtoMapping
             Assigner = ticket.Assigner?.ToDto(),
             AssigneeId = ticket.AssigneeId,
             Assignee = ticket.Assignee?.ToDto(),
-            Solutions = ticket.Solutions.Select(s => s.ToDto()).ToList(),
+            Solutions = ticket.Solutions
+                .OrderByDescending(s => s.CreatedAt)
+                .ThenByDescending(s => s.Id)
+                .Select(s => s.ToDto())
+                .ToList(),
             AuditLogs = includeDetails
                 ? ticket.AuditLogs.OrderByDescending(a => a.CreatedAt).Select(a => a.ToDto()).ToList()
                 : new List<TicketAuditLogDto>(),
