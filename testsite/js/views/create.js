@@ -198,7 +198,14 @@ export async function renderCreate() {
         <form id="create-form">
           <div class="grid-2">
             <div class="card">
-              <div class="card-head"><h3>Что случилось</h3><span class="meta">BUG-new</span></div>
+              <div class="card-head"><h3 id="ticket-type-title">Что случилось</h3><span class="meta" id="ticket-id-preview">BUG-new</span></div>
+              <div class="field">
+                <label>Тип тикета <span class="req">*</span></label>
+                <select name="type" required>
+                  <option value="Bug">Баг</option>
+                  <option value="Feature">Фича-реквест</option>
+                </select>
+              </div>
               <div class="field">
                 <label>Проект <span class="req">*</span></label>
                 <select name="projectId" required>${options}</select>
@@ -216,7 +223,7 @@ export async function renderCreate() {
                 <input type="text" name="title" required maxlength="80" placeholder="Коротко, в чём баг">
               </div>
               <div class="field">
-                <label>Описание проблемы <span class="req">*</span></label>
+                <label id="ticket-description-label">Описание проблемы <span class="req">*</span></label>
                 <textarea name="description" required placeholder="Что пошло не так"></textarea>
               </div>
               <div class="field">
@@ -230,20 +237,22 @@ export async function renderCreate() {
             </div>
             <div class="card">
               <div class="card-head"><h3>Дополнительно</h3><span class="meta">альтернативные потоки</span></div>
-              <div class="field">
-                <label>Шаги воспроизведения <span class="opt">опц.</span></label>
-                <textarea name="stepsToReproduce" placeholder="1. …&#10;2. …&#10;3. …"></textarea>
-              </div>
-              <div class="field">
-                <label>Ожидаемый результат <span class="opt">опц.</span></label>
-                <textarea name="expectedResult" placeholder="Что должно было произойти"></textarea>
-              </div>
-              <div class="field">
-                <label>Критичность</label>
-                <div class="prio-pick">
-                  <label><input type="radio" name="severity" value="Low"><span>Низкая</span></label>
-                  <label><input type="radio" name="severity" value="Medium" checked><span>Средняя</span></label>
-                  <label><input type="radio" name="severity" value="High"><span>Высокая</span></label>
+              <div id="bug-fields">
+                <div class="field">
+                  <label>Шаги воспроизведения <span class="opt">опц.</span></label>
+                  <textarea name="stepsToReproduce" placeholder="1. …&#10;2. …&#10;3. …"></textarea>
+                </div>
+                <div class="field">
+                  <label>Ожидаемый результат <span class="opt">опц.</span></label>
+                  <textarea name="expectedResult" placeholder="Что должно было произойти"></textarea>
+                </div>
+                <div class="field">
+                  <label>Критичность</label>
+                  <div class="prio-pick">
+                    <label><input type="radio" name="severity" value="Low"><span>Низкая</span></label>
+                    <label><input type="radio" name="severity" value="Medium" checked><span>Средняя</span></label>
+                    <label><input type="radio" name="severity" value="High"><span>Высокая</span></label>
+                  </div>
                 </div>
               </div>
               <div class="field">
@@ -265,6 +274,7 @@ export async function renderCreate() {
     const form = $main.querySelector("#create-form");
     const statusBox = $main.querySelector("#create-status");
     const projectSelect = form.querySelector('select[name="projectId"]');
+    const typeSelect = form.querySelector('select[name="type"]');
     const repoBox = $main.querySelector("#ticket-project-repo");
     const linkBox = $main.querySelector("#ticket-project-link");
     const filePicker = initFilePicker(form.querySelector(".js-file-picker"));
@@ -280,22 +290,36 @@ export async function renderCreate() {
     projectSelect.addEventListener("input", renderProjectLinks);
     renderProjectLinks();
 
+    const renderTicketType = () => {
+      const isBug = typeSelect.value === "Bug";
+      form.querySelector("#bug-fields").hidden = !isBug;
+      form.querySelector("#ticket-type-title").textContent = isBug ? "Что случилось" : "Что предлагается";
+      form.querySelector("#ticket-id-preview").textContent = isBug ? "BUG-new" : "FEAT-new";
+      form.querySelector("#ticket-description-label").innerHTML = `${isBug ? "Описание проблемы" : "Описание предложения"} <span class="req">*</span>`;
+      form.elements.title.placeholder = isBug ? "Коротко, в чём баг" : "Коротко, что нужно улучшить";
+      form.elements.description.placeholder = isBug ? "Что пошло не так" : "Какое улучшение нужно и зачем";
+    };
+    typeSelect.addEventListener("change", renderTicketType);
+    renderTicketType();
+
     form.addEventListener("submit", async e => {
       e.preventDefault();
       statusBox.hidden = true;
       const fd = new FormData(form);
+      const type = typeSelect.value;
       const title = (fd.get("title") || "").toString().trim();
       const description = (fd.get("description") || "").toString().trim();
       if (!title || !description) return;
 
       const body = new FormData();
+      body.append("type", type);
       body.append("title", title);
       body.append("description", description);
-      body.append("stepsToReproduce", (fd.get("stepsToReproduce") || "").toString().trim());
-      body.append("expectedResult", (fd.get("expectedResult") || "").toString().trim());
+      body.append("stepsToReproduce", type === "Bug" ? (fd.get("stepsToReproduce") || "").toString().trim() : "");
+      body.append("expectedResult", type === "Bug" ? (fd.get("expectedResult") || "").toString().trim() : "");
       body.append("actualResult", "");
-      body.append("environment", navigator.userAgent);
-      body.append("severity", (fd.get("severity") || "Low").toString());
+      body.append("environment", type === "Bug" ? navigator.userAgent : "");
+      body.append("severity", type === "Bug" ? (fd.get("severity") || "Low").toString() : "");
       body.append("priority", (fd.get("priority") || "").toString());
       body.append("projectId", String(Number(fd.get("projectId"))));
       filePicker.getFiles().forEach(file => body.append("files", file, file.name));
@@ -306,10 +330,11 @@ export async function renderCreate() {
         const created = await api("/api/Tickets", { method: "POST", body });
         statusBox.hidden = false;
         statusBox.className = "note ok";
-        statusBox.textContent = `Тикет ${fmtId(created.id)} создан в статусе «Создан».`;
+        statusBox.textContent = `Тикет ${fmtId(created.id, created.type)} создан в статусе «Создан».`;
         form.reset();
         filePicker.reset();
         renderProjectLinks();
+        renderTicketType();
       } catch (err) {
         statusBox.hidden = false;
         statusBox.className = "note err";

@@ -13,7 +13,7 @@ export const fmtDate = iso => {
   });
 };
 
-export const fmtId = id => `BUG-${String(id).padStart(3, "0")}`;
+export const fmtId = (id, type = "Bug") => `${type === "Feature" ? "FEAT" : "BUG"}-${String(id).padStart(3, "0")}`;
 
 /** Текст бага в карточке: только description. title — для списков/поиска (часто = первая строка description). */
 export function ticketBugBodyHtml(t) {
