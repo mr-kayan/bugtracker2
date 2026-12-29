@@ -54,7 +54,7 @@ function search(q) {
   }
 
   for (const t of tickets) {
-    const idLabel = fmtId(t.id);
+    const idLabel = fmtId(t.id, t.type);
     if (match(query, t.title, t.description, idLabel, String(t.id), t.project?.name, t.assignee?.name, STATUS_LABELS[t.status])) {
       items.push({
         type: "ticket",

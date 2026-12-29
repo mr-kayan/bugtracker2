@@ -1,5 +1,7 @@
 export const API_BASE = "";
 
+export const TYPE_LABELS = { Bug: "Баг", Feature: "Фича-реквест" };
+
 export const STATUS_LABELS = {
   Created: "Создан",
   Assigned: "Назначен",

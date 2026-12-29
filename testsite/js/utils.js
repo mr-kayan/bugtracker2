@@ -1,4 +1,4 @@
-import { STATUS_LABELS, STATUS_CLASS, PRIORITY_LABELS, PRIORITY_CLASS, ROLE_LABELS } from "./config.js";
+import { TYPE_LABELS, STATUS_LABELS, STATUS_CLASS, PRIORITY_LABELS, PRIORITY_CLASS, ROLE_LABELS } from "./config.js";
 
 export const esc = s => String(s ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -68,6 +68,9 @@ export function ticketBugDetailsHtml(t) {
     files,
   ].join("");
 }
+
+export const typeEl = type =>
+  `<span class="st ${type === "Feature" ? "review" : "rework"}">${esc(TYPE_LABELS[type] || TYPE_LABELS.Bug)}</span>`;
 
 export const statusEl = s =>
   `<span class="st ${STATUS_CLASS[s] || ""}">${esc(STATUS_LABELS[s] || s)}</span>`;

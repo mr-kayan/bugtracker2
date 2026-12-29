@@ -1,7 +1,7 @@
 import { api } from "../api.js";
 import { state } from "../state.js";
 import { $main, $crumb } from "../dom.js";
-import { esc, fmtDate, fmtId, statusEl, prioEl, formatMembers, ticketWord, groupTicketsByProject, hasRole } from "../utils.js";
+import { esc, fmtDate, fmtId, typeEl, statusEl, prioEl, formatMembers, ticketWord, groupTicketsByProject, hasRole } from "../utils.js";
 import { SEVERITY_LABELS } from "../config.js";
 
 const severityEl = s => s
@@ -102,8 +102,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
         if (activeTab === "overdue") {
           return `
             <tr class="clickable" data-id="${t.id}" data-href="#/replan/${t.id}">
-              <td class="id">${fmtId(t.id)}</td>
-              <td class="title">${esc(t.title)}</td>
+              <td class="id">${fmtId(t.id, t.type)}</td>
+              <td class="title">${typeEl(t.type)} ${esc(t.title)}</td>
               <td>${esc(t.assignee?.name || "—")}</td>
               <td style="color:var(--rose);font-weight:500;">${fmtDate(t.deadline)}</td>
               <td><span class="st overdue">Просрочен</span></td>
@@ -115,8 +115,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
         if (activeTab === "closed") {
           return `
             <tr class="clickable" data-id="${t.id}" data-href="#/reopen/${t.id}">
-              <td class="id">${fmtId(t.id)}</td>
-              <td class="title">${esc(t.title)}</td>
+              <td class="id">${fmtId(t.id, t.type)}</td>
+              <td class="title">${typeEl(t.type)} ${esc(t.title)}</td>
               <td>${esc(t.assignee?.name || "—")}</td>
               <td>${statusEl(t.status)}</td>
               <td style="text-align:right;">
@@ -126,8 +126,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
         }
         return `
           <tr class="clickable" data-id="${t.id}" data-href="#/tickets/${t.id}">
-            <td class="id">${fmtId(t.id)}</td>
-            <td class="title">${esc(t.title)}</td>
+            <td class="id">${fmtId(t.id, t.type)}</td>
+            <td class="title">${typeEl(t.type)} ${esc(t.title)}</td>
             <td>${prioEl(t.priority)}</td>
             <td>${severityEl(t.severity)}</td>
             <td>${esc(t.assignee?.name || "—")}</td>
@@ -278,8 +278,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
     let columns;
     if (status === "OnReview") {
       columns = [
-        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id)}</span>` },
-        { label: "Название", render: t => `<span class="title">${esc(t.title)}</span>` },
+        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id, t.type)}</span>` },
+        { label: "Название", render: t => `<span class="title">${typeEl(t.type)} ${esc(t.title)}</span>` },
         { label: "Коммит", width: 110, render: t => `<span class="mono">${esc(t.solutions?.[0]?.commitLink || "—")}</span>` },
         { label: "Релиз", width: 100, render: t => `<span class="mono">${esc(t.solutions?.[0]?.release || "—")}</span>` },
         { label: "Статус", width: 140, render: t => statusEl(t.status) },
@@ -287,8 +287,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
       ];
     } else if (status === "Closed") {
       columns = [
-        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id)}</span>` },
-        { label: "Название", render: t => `<span class="title">${esc(t.title)}</span>` },
+        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id, t.type)}</span>` },
+        { label: "Название", render: t => `<span class="title">${typeEl(t.type)} ${esc(t.title)}</span>` },
         { label: "Разработчик", width: 160, render: t => esc(t.assignee?.name || "—") },
         { label: "Статус", width: 120, render: t => statusEl(t.status) },
         { label: "", width: 160, align: "right", render: t => canReopen(t)
@@ -297,8 +297,8 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
       ];
     } else {
       columns = [
-        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id)}</span>` },
-        { label: "Название", render: t => `<span class="title">${esc(t.title)}</span>` },
+        { label: "ID", width: 90, render: t => `<span class="mono">${fmtId(t.id, t.type)}</span>` },
+        { label: "Название", render: t => `<span class="title">${typeEl(t.type)} ${esc(t.title)}</span>` },
         { label: "Проект", width: 140, render: t => esc(t.project?.name || "—") },
         { label: "Приоритет", width: 110, render: t => prioEl(t.priority) },
         { label: "Статус", width: 140, render: t => statusEl(t.status) },
@@ -365,8 +365,8 @@ export async function renderDevDashboard() {
 
     const ticketRow = (t) => `
       <tr class="clickable" data-id="${t.id}">
-        <td class="id">${fmtId(t.id)}</td>
-        <td class="title">${esc(t.title)}</td>
+        <td class="id">${fmtId(t.id, t.type)}</td>
+        <td class="title">${typeEl(t.type)} ${esc(t.title)}</td>
         <td>${prioEl(t.priority)}</td>
         <td>${fmtDate(t.deadline)}</td>
         <td>${statusEl(t.status)}</td>

@@ -1,7 +1,7 @@
 import { api } from "../api.js";
 import { state } from "../state.js";
 import { $main, $crumb } from "../dom.js";
-import { esc, fmtDate, fmtId, statusEl, prioEl, formatMembersHtml, ticketBugDetailsHtml, attachmentListHtml, hasRole } from "../utils.js";
+import { esc, fmtDate, fmtId, typeEl, statusEl, prioEl, formatMembersHtml, ticketBugDetailsHtml, attachmentListHtml, hasRole } from "../utils.js";
 import { STATUS_LABELS, SEVERITY_LABELS } from "../config.js";
 import { invalidateMyProjects } from "../my-projects.js";
 import { memberPickHtml, readMembers } from "./create.js";
@@ -67,7 +67,7 @@ export async function renderProjectDetail(id, { openEdit = false } = {}) {
                   <tbody>
                     ${projectTickets.length ? projectTickets.map(t => `
                       <tr class="clickable" onclick="location.hash='#/tickets/${t.id}'">
-                        <td class="id">${fmtId(t.id)}</td>
+                        <td class="id">${fmtId(t.id, t.type)}</td>
                         <td class="title">${esc(t.title)}</td>
                         <td>${statusEl(t.status)}</td>
                         <td style="text-align:right;"><a class="btn btn-sm" href="#/tickets/${t.id}">Открыть →</a></td>
@@ -225,7 +225,7 @@ export async function renderReplan(id) {
         <div class="screen-head">
           <div class="screen-head-row">
             <div>
-              <div class="eyebrow">Альтернативный поток · ${fmtId(t.id)}</div>
+              <div class="eyebrow">Альтернативный поток · ${fmtId(t.id, t.type)}</div>
               <h1>Перепланирование</h1>
               <div class="sub">${esc(t.title)}</div>
             </div>
@@ -324,6 +324,7 @@ export async function renderDetail(id) {
     return;
   }
 
+  $crumb.textContent = fmtId(t.id, t.type);
   const project = t.projectId
     ? await api(`/api/Projects/${t.projectId}`).catch(() => null)
     : null;
@@ -350,7 +351,7 @@ export async function renderDetail(id) {
       <div class="screen-head">
         <div class="screen-head-row">
           <div>
-            <div class="eyebrow">Тикет · ${fmtId(t.id)}</div>
+            <div class="eyebrow">Тикет · ${fmtId(t.id, t.type)}</div>
             <h1>${esc(t.title)}</h1>
             <div class="sub">${esc(t.project?.name || "—")} · ${statusEl(t.status)}</div>
           </div>
@@ -361,8 +362,9 @@ export async function renderDetail(id) {
       <div class="detail-grid">
         <div class="detail-left">
           <div class="card">
-            <div class="card-head"><h3>Баг-репорт</h3><span class="meta">${esc(t.author?.name || "от тестировщика")}</span></div>
+            <div class="card-head"><h3>${t.type === "Feature" ? "Фича-реквест" : "Баг-репорт"}</h3><span class="meta">${esc(t.author?.name || "от тестировщика")}</span></div>
             <div class="kv">
+              <div class="k">Тип</div><div class="v">${typeEl(t.type)}</div>
               <div class="k">Проект</div><div class="v">${esc(t.project?.name || "—")}</div>
               <div class="k">Критичность</div><div class="v">${severityBadge(t.severity)}</div>
               <div class="k">Приоритет</div><div class="v">${prioEl(t.priority)}</div>
@@ -674,7 +676,7 @@ export async function renderReopen(id) {
         <div class="screen-head">
           <div class="screen-head-row">
             <div>
-              <div class="eyebrow">Повторное открытие · ${fmtId(t.id)}</div>
+              <div class="eyebrow">Повторное открытие · ${fmtId(t.id, t.type)}</div>
               <h1>Открыть заново</h1>
             </div>
             <a class="btn" href="${backHref}">← Назад</a>
@@ -684,7 +686,7 @@ export async function renderReopen(id) {
         <div class="detail-grid">
           <div class="detail-left">
             <div class="card">
-              <div class="card-head"><h3>Информация</h3><span class="meta">${fmtId(t.id)}</span></div>
+              <div class="card-head"><h3>Информация</h3><span class="meta">${fmtId(t.id, t.type)}</span></div>
               <div class="kv">
                 <div class="k">Название</div><div class="v"><b>${esc(t.title)}</b></div>
                 <div class="k">Проект</div><div class="v">${esc(t.project?.name || "—")}</div>
