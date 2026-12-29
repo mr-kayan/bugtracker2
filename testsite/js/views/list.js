@@ -97,6 +97,7 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
       const now = new Date();
       const allowedTabs = new Set(["to_plan", "assigned", "all", "overdue", "closed"]);
       let activeTab = allowedTabs.has(initialTab) ? initialTab : "to_plan";
+      let typeFilter = "all";
 
       const ticketRow = (t) => {
         if (activeTab === "overdue") {
@@ -173,11 +174,12 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
       };
 
       const renderManagerView = () => {
-        const toPlan = tickets.filter(t => t.status === "Created");
-        const assigned = tickets.filter(t => t.status !== "Created" && t.status !== "Closed");
-        const allActive = tickets.filter(t => t.status !== "Closed");
-        const overdue = tickets.filter(t => t.deadline && t.status !== "Closed" && new Date(t.deadline) < now);
-        const closed = tickets.filter(t => t.status === "Closed");
+        const typedTickets = tickets.filter(t => typeFilter === "all" || (t.type || "Bug") === typeFilter);
+        const toPlan = typedTickets.filter(t => t.status === "Created");
+        const assigned = typedTickets.filter(t => t.status !== "Created" && t.status !== "Closed");
+        const allActive = typedTickets.filter(t => t.status !== "Closed");
+        const overdue = typedTickets.filter(t => t.deadline && t.status !== "Closed" && new Date(t.deadline) < now);
+        const closed = typedTickets.filter(t => t.status === "Closed");
         const list =
           activeTab === "to_plan" ? toPlan
           : activeTab === "assigned" ? assigned
@@ -241,8 +243,22 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
               </a>
             </div>
 
+            <div class="field" style="max-width:240px;margin-bottom:16px;">
+              <label for="planning-type-filter">Тип тикета</label>
+              <select id="planning-type-filter">
+                <option value="all" ${typeFilter === "all" ? "selected" : ""}>Все типы</option>
+                <option value="Bug" ${typeFilter === "Bug" ? "selected" : ""}>Баги</option>
+                <option value="Feature" ${typeFilter === "Feature" ? "selected" : ""}>Фича-реквесты</option>
+              </select>
+            </div>
+
             <div class="project-blocks">${blocks}</div>
           </section>`;
+
+        $main.querySelector("#planning-type-filter").addEventListener("change", e => {
+          typeFilter = e.target.value;
+          renderManagerView();
+        });
 
         $main.querySelectorAll(".tab").forEach(el => {
           el.addEventListener("click", e => {
@@ -315,7 +331,7 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
           const cells = columns.map(c =>
             `<td${c.align === "right" ? ' style="text-align:right;"' : ""}>${c.render(t)}</td>`
           ).join("");
-          return `<tr class="clickable" data-id="${t.id}">${cells}</tr>`;
+          return `<tr class="clickable" data-id="${t.id}" data-type="${t.type || "Bug"}">${cells}</tr>`;
         }).join("")
       : `<tr class="empty-row"><td colspan="${columns.length}">Пока пусто</td></tr>`;
 
@@ -326,17 +342,37 @@ export async function renderList({ status, title, crumb, isManager, isProjects, 
             <div>
               <div class="eyebrow">${status === "Closed" || status === "Rework" ? "Исключительный сценарий" : "Основной сценарий"}</div>
               <h1>${esc(title)}</h1>
-              <div class="sub">${status === "OnReview" ? "Тикеты в статусе «На проверке»" : `Найдено: ${tickets.length}`}</div>
+              <div class="sub" id="ticket-list-count">${status === "OnReview" ? "Тикеты в статусе «На проверке»" : `Найдено: ${tickets.length}`}</div>
+            </div>
+            <div class="field" style="width:220px;margin:0;">
+              <label for="ticket-type-filter">Тип тикета</label>
+              <select id="ticket-type-filter">
+                <option value="all">Все типы</option>
+                <option value="Bug">Баги</option>
+                <option value="Feature">Фича-реквесты</option>
+              </select>
             </div>
           </div>
         </div>
         <div class="table-wrap">
           <table class="table">
             <thead><tr>${head}</tr></thead>
-            <tbody>${rows}</tbody>
+            <tbody>${rows}<tr class="empty-row" id="ticket-type-empty" hidden><td colspan="${columns.length}">Нет тикетов выбранного типа</td></tr></tbody>
           </table>
         </div>
       </section>`;
+
+    $main.querySelector("#ticket-type-filter").addEventListener("change", e => {
+      let visible = 0;
+      $main.querySelectorAll("tr.clickable").forEach(tr => {
+        tr.hidden = e.target.value !== "all" && tr.dataset.type !== e.target.value;
+        if (!tr.hidden) visible++;
+      });
+      $main.querySelector("#ticket-type-empty").hidden = visible !== 0 || tickets.length === 0;
+      $main.querySelector("#ticket-list-count").textContent = status === "OnReview"
+        ? `Тикеты в статусе «На проверке»: ${visible}`
+        : `Найдено: ${visible}`;
+    });
 
     $main.querySelectorAll("tr.clickable").forEach(tr => {
       tr.addEventListener("click", e => {
@@ -362,6 +398,7 @@ export async function renderDevDashboard() {
       ? all.filter(t => Number(t.assigneeId ?? t.assignee?.id) === uid)
       : all;
     let filter = "active";
+    let typeFilter = "all";
 
     const ticketRow = (t) => `
       <tr class="clickable" data-id="${t.id}">
@@ -374,11 +411,12 @@ export async function renderDevDashboard() {
       </tr>`;
 
     const renderView = () => {
-      const rework = myTickets.filter(t => t.status === "Rework");
-      const assigned = myTickets.filter(t => t.status === "Assigned");
-      const inProgress = myTickets.filter(t => t.status === "InProgress");
-      const onReview = myTickets.filter(t => t.status === "OnReview");
-      const active = myTickets.filter(t => ["Rework", "Assigned", "InProgress", "OnReview"].includes(t.status));
+      const typedTickets = myTickets.filter(t => typeFilter === "all" || (t.type || "Bug") === typeFilter);
+      const rework = typedTickets.filter(t => t.status === "Rework");
+      const assigned = typedTickets.filter(t => t.status === "Assigned");
+      const inProgress = typedTickets.filter(t => t.status === "InProgress");
+      const onReview = typedTickets.filter(t => t.status === "OnReview");
+      const active = typedTickets.filter(t => ["Rework", "Assigned", "InProgress", "OnReview"].includes(t.status));
 
       const map = { active, Rework: rework, Assigned: assigned, InProgress: inProgress, OnReview: onReview };
       const shown = map[filter] || active;
@@ -451,8 +489,22 @@ export async function renderDevDashboard() {
             <a class="tab ${filter === "OnReview" ? "is-active" : ""}" href="#" data-filter="OnReview">На проверке <span class="tab-count">${onReview.length}</span></a>
           </div>
 
+          <div class="field" style="max-width:240px;margin-bottom:16px;">
+            <label for="dev-type-filter">Тип тикета</label>
+            <select id="dev-type-filter">
+              <option value="all" ${typeFilter === "all" ? "selected" : ""}>Все типы</option>
+              <option value="Bug" ${typeFilter === "Bug" ? "selected" : ""}>Баги</option>
+              <option value="Feature" ${typeFilter === "Feature" ? "selected" : ""}>Фича-реквесты</option>
+            </select>
+          </div>
+
           <div class="project-blocks">${blocks}</div>
         </section>`;
+
+      $main.querySelector("#dev-type-filter").addEventListener("change", e => {
+        typeFilter = e.target.value;
+        renderView();
+      });
 
       $main.querySelectorAll("[data-filter]").forEach(el => {
         el.addEventListener("click", e => {
